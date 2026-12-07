@@ -32,7 +32,7 @@ on:
         description: S3 bucket the result is uploaded to
         type: string
         required: false
-        default: nr-downloads-ohai-batch-staging
+        default: nr-downloads-main
       queue_prefix:
         description: Key prefix inside the queue bucket
         type: string
