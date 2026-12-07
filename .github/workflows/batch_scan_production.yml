@@ -3,7 +3,8 @@ name: Batch scan (production)
 # Compares the latest releases of every opted-in repo with what is in nr-downloads-main and marks it pending or done.
 # An entry is "done" when its linux/amd64 tarball is already under the prefix, otherwise "pending".
 # The check only reads S3 (PRODUCTION credentials). See .github/scripts/scan_publish_state.sh.
-# The result is production.json, uploaded as the scan-production artifact; with upload_to_s3 it is also copied to S3.
+# The result is production.json, uploaded as the scan-production artifact; with upload_to_s3 it is also copied to
+# <bucket>/<s3_prefix>production-scan-latest.json (the infrastructure_agent_v2 path), overwriting the previous scan.
 
 on:
   workflow_dispatch:
@@ -28,16 +29,6 @@ on:
         type: boolean
         required: false
         default: false
-      queue_bucket:
-        description: S3 bucket the result is uploaded to
-        type: string
-        required: false
-        default: nr-downloads-main
-      queue_prefix:
-        description: Key prefix inside the queue bucket
-        type: string
-        required: false
-        default: batch-queue
 
 # Run one scan at a time.
 concurrency:
@@ -88,4 +79,7 @@ jobs:
 
       - name: Upload production.json to S3
         if: ${{ inputs.upload_to_s3 }}
-        run: aws s3 cp production.json "s3://${{ inputs.queue_bucket }}/${{ inputs.queue_prefix }}/production.json"
+        run: |
+          dest="s3://${{ inputs.bucket }}/${{ inputs.s3_prefix }}production-scan-latest.json"
+          aws s3 cp production.json "$dest"
+          echo "Uploaded $dest (overwrites the previous scan)" >> "$GITHUB_STEP_SUMMARY"
